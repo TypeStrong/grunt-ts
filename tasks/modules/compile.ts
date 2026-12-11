@@ -101,10 +101,21 @@ export function compileAllFiles(options: Partial<IGruntTSOptions>, compilationIn
     if (options.fast === 'watch') { // if we only do fast compile if target is watched
 
         // if this is the first time its running after this file was loaded
-        if (cacheClearedOnce[grunt.task.current.target] === undefined) {
+        // (use the same key here as clearCache() sets, otherwise the cache
+        // would be cleared on every compile)
+        if (cacheClearedOnce[options.targetName] === undefined) {
 
-            // Then clear the cache for this target
-            clearCache(options.targetName, options.tsCacheDir);
+            cacheClearedOnce[options.targetName] = true;
+
+            // Only clear the cache if no earlier compile has populated it.
+            // An external watch tool (e.g. grunt-contrib-watch with its default
+            // `spawn: true`) starts a fresh grunt process for every change, so
+            // the in-memory map above is always empty in such a process and
+            // clearing unconditionally would defeat fast compile entirely.
+            // To force a full rebuild, delete the `.tscache` folder.
+            if (!cache.hasLastSuccessfullCompile(options.targetName, options.tsCacheDir)) {
+                clearCache(options.targetName, options.tsCacheDir);
+            }
         }
     }
     if (options.fast !== 'never') {

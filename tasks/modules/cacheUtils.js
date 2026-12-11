@@ -18,6 +18,10 @@ function getLastSuccessfullCompile(targetName, cacheDir) {
         return new Date(0);
     }
 }
+function hasLastSuccessfullCompile(targetName, cacheDir) {
+    return fs.existsSync(getStampPath(targetName, cacheDir));
+}
+exports.hasLastSuccessfullCompile = hasLastSuccessfullCompile;
 function getFilesNewerThan(paths, time) {
     var filtered = _.filter(paths, function (path) {
         var stats = fs.statSync(path);

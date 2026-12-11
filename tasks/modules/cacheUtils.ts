@@ -36,6 +36,10 @@ function getLastSuccessfullCompile(targetName: string, cacheDir: string): Date {
     }
 }
 
+export function hasLastSuccessfullCompile(targetName: string, cacheDir: string): boolean {
+    return fs.existsSync(getStampPath(targetName, cacheDir));
+}
+
 function getFilesNewerThan(paths: string[], time: Date) {
     var filtered = _.filter(paths, (path) => {
         var stats = fs.statSync(path);
