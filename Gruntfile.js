@@ -414,6 +414,39 @@ module.exports = function (grunt) {
                 },
                 testExecute: commandLineAssertions.tsconfig_passThrough_onlySendsConfigThrough_WithoutPath
             },
+            issue_446_dev: {
+                test: true,
+                tsconfig: {
+                    tsconfig: 'test/tsconfig',
+                    passThrough: true
+                },
+                options: {
+                    sourceMap: true,
+                    fast: 'never'
+                },
+                testExecute: commandLineAssertions.issue_446_dev_passThrough_sourceMap_true
+            },
+            issue_446_prod: {
+                test: true,
+                tsconfig: {
+                    tsconfig: 'test/tsconfig',
+                    passThrough: true
+                },
+                options: {
+                    sourceMap: false,
+                    fast: 'never'
+                },
+                testExecute: commandLineAssertions.issue_446_prod_passThrough_sourceMap_false
+            },
+            issue_446_sourceMapOverridesTsconfig: {
+                test: true,
+                tsconfig: 'test/issue_446/tsconfig.json',
+                options: {
+                    sourceMap: true,
+                    fast: 'never'
+                },
+                testExecute: commandLineAssertions.issue_446_sourceMapOverridesTsconfig
+            },
             warnbothcomments: {
                 test: true,
                 testExecute: commandLineAssertions.warnbothcomments,

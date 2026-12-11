@@ -70,6 +70,49 @@ export const tsconfig_passThrough_onlySendsConfigThrough_WithoutPath : ICompileP
   });
 };
 
+export const issue_446_dev_passThrough_sourceMap_true : ICompilePromise = (strings, options) => {
+  return new Promise(function(resolve, reject) {
+    const command = strings[1].replace(/\\/g, '/');
+    if (command.indexOf('--project test/tsconfig') > -1 &&
+        command.indexOf('--sourceMap true') > -1 &&
+        command.indexOf('--target ES5') === -1) {
+      resolve({
+        code: 0,
+        output: ""
+      });
+    }
+    throw `expected "--project test/tsconfig ... --sourceMap true" with no grunt-ts default --target ES5 forwarded (the repo Gruntfile's task-level target:es3 is explicit and may appear).  Got: ${command}`;
+  });
+};
+
+export const issue_446_prod_passThrough_sourceMap_false : ICompilePromise = (strings, options) => {
+  return new Promise(function(resolve, reject) {
+    const command = strings[1].replace(/\\/g, '/');
+    if (command.indexOf('--project test/tsconfig') > -1 &&
+        command.indexOf('--sourceMap false') > -1 &&
+        command.indexOf('--target ES5') === -1) {
+      resolve({
+        code: 0,
+        output: ""
+      });
+    }
+    throw `expected "--project test/tsconfig ... --sourceMap false" with no grunt-ts default --target ES5 forwarded (the repo Gruntfile's task-level target:es3 is explicit and may appear).  Got: ${command}`;
+  });
+};
+
+export const issue_446_sourceMapOverridesTsconfig : ICompilePromise = (strings, options) => {
+  return new Promise(function(resolve, reject) {
+    const command = strings[1].replace(/\\/g, '/');
+    if (command.indexOf('--sourcemap') > -1) {
+      resolve({
+        code: 0,
+        output: ""
+      });
+    }
+    throw `expected --sourcemap on the command line (explicit Gruntfile sourceMap:true overriding tsconfig sourceMap:false).  Got: ${command}`;
+  });
+};
+
 export const variablesReplacedFor_vs : ICompilePromise = (strings, options) => {
   return new Promise(function(resolve, reject) {
     const expected = "test/vsproj/testproject.csproj";

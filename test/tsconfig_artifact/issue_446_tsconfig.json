@@ -1,0 +1,11 @@
+{
+    "compilerOptions": {
+        "target": "es5",
+        "module": "commonjs",
+        "sourceMap": false,
+        "outDir": "./files/out-from-tsconfig"
+    },
+    "files": [
+        "./files/validtsconfig.ts"
+    ]
+}
