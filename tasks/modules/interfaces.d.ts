@@ -206,6 +206,10 @@ interface IGruntTSOptions extends ITaskOptions, ITargetOptions {
   warnings: string[];
   errors: string[];
   tsCacheDir: string;
+  /** Names of options explicitly set in the Gruntfile task/target `options` objects.
+   *  Used to forward command-line overrides to `tsc --project` in tsconfig passThrough mode
+   *  (issue #446) without forwarding grunt-ts defaults or tsconfig-derived values. */
+  explicitGruntOptions?: string[];
 }
 
 interface IGruntTSCompilationInfo extends grunt.file.IFilesConfig {

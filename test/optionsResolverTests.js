@@ -849,6 +849,65 @@ exports.tests = {
                 test.done();
             }).catch(function (err) { test.ifError(err); test.done(); });
         },
+        "Gruntfile options override tsconfig compilerOptions and outDir (issue #446)": function (test) {
+            test.expect(4);
+            var cfg = {
+                tsconfig: './test/tsconfig/issue_446_tsconfig.json',
+                outDir: 'build446',
+                options: { sourceMap: true, target: 'es6' }
+            };
+            var result = or.resolveAsync(null, cfg).then(function (result) {
+                test.strictEqual(result.sourceMap, true, 'explicit sourceMap:true overrides tsconfig sourceMap:false');
+                test.strictEqual(result.target, 'es6', 'explicit target overrides tsconfig target');
+                test.strictEqual(result.CompilationTasks[0].outDir, 'build446', 'explicit outDir overrides tsconfig outDir');
+                test.ok(result.explicitGruntOptions.indexOf('sourceMap') > -1 &&
+                    result.explicitGruntOptions.indexOf('target') > -1, 'explicitly-specified options are recorded for passThrough forwarding');
+                test.done();
+            }).catch(function (err) { test.ifError(err); test.done(); });
+        },
+        "tsconfig compilerOptions and outDir are used when Gruntfile does not override them (issue #446)": function (test) {
+            test.expect(3);
+            var cfg = {
+                tsconfig: './test/tsconfig/issue_446_tsconfig.json',
+                options: { fast: 'never' }
+            };
+            var result = or.resolveAsync(null, cfg).then(function (result) {
+                test.strictEqual(result.sourceMap, false, 'tsconfig sourceMap is used when not overridden');
+                test.strictEqual(result.CompilationTasks[0].outDir, 'test/tsconfig/files/out-from-tsconfig', 'tsconfig outDir is used when not overridden');
+                test.strictEqual(result.explicitGruntOptions.indexOf('sourceMap'), -1, 'sourceMap was not explicitly specified in the Gruntfile');
+                test.done();
+            }).catch(function (err) { test.ifError(err); test.done(); });
+        },
+        "explicit sourceMap overrides inlineSourceMap from tsconfig (issue #446)": function (test) {
+            test.expect(2);
+            var cfg = getConfig("tsconfig has specific file");
+            cfg.options = { sourceMap: true };
+            var result = or.resolveAsync(null, cfg).then(function (result) {
+                test.strictEqual(result.sourceMap, true, 'explicit sourceMap:true wins over tsconfig inlineSourceMap:true');
+                test.strictEqual(result.inlineSourceMap, false, 'tsconfig inlineSourceMap is dropped in favour of explicit sourceMap');
+                test.done();
+            }).catch(function (err) { test.ifError(err); test.done(); });
+        },
+        "passThrough records explicit options but not grunt-ts defaults (issue #446)": function (test) {
+            test.expect(4);
+            var explicitCfg = {
+                tsconfig: { tsconfig: 'test/tsconfig', passThrough: true },
+                options: { sourceMap: false }
+            };
+            or.resolveAsync(null, explicitCfg).then(function (result) {
+                test.strictEqual(result.sourceMap, false, 'explicit sourceMap:false is recorded');
+                test.ok(result.explicitGruntOptions.indexOf('sourceMap') > -1, 'sourceMap is explicit');
+                test.strictEqual(result.explicitGruntOptions.indexOf('target'), -1, 'target is not explicit even though a grunt-ts default is applied to the resolved options');
+                var unsetCfg = {
+                    tsconfig: { tsconfig: 'test/tsconfig', passThrough: true },
+                    options: { fast: 'never' }
+                };
+                return or.resolveAsync(null, unsetCfg);
+            }).then(function (result) {
+                test.strictEqual(result.explicitGruntOptions.indexOf('sourceMap'), -1, 'sourceMap default must not be forwarded as a passThrough override');
+                test.done();
+            }).catch(function (err) { test.ifError(err); test.done(); });
+        },
         "If files and exclude, files will be used and exclude will be ignored.": function (test) {
             test.expect(1);
             var result = or.resolveAsync(null, getConfig("tsconfig has specific file")).then(function (result) {

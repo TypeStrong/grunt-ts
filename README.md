@@ -1780,7 +1780,24 @@ grunt.initConfig({
 ```
 
 #### passThrough
-If `passThrough` is set to `true`, grunt-ts will run TypeScript (`tsc`) with the specified tsconfig, passing the `--project` option only (plus anything in `additionalFlags`).  This provides support for custom compilers with custom implementations of `tsconfig.json` support.  Note: Since this entirely depends on support from `tsc`, the `tsconfig` option must be a directory (not a file) as of TypeScript 1.6.  If you are entirely happy with your `tsconfig.json`, this is the way you should run grunt-ts.
+If `passThrough` is set to `true`, grunt-ts will run TypeScript (`tsc`) with the specified tsconfig, passing the `--project` option (plus anything in `additionalFlags`, and plus any compiler options explicitly set on the task/target `options` object - see below).  This provides support for custom compilers with custom implementations of `tsconfig.json` support.  Note: Since this entirely depends on support from `tsc`, the `tsconfig` option must be a directory (not a file) as of TypeScript 1.6.  If you are entirely happy with your `tsconfig.json`, this is the way you should run grunt-ts.
+
+Options explicitly set in the Gruntfile override `tsconfig.json`, in both passThrough and the default (non-passThrough) mode.  This mirrors `tsc`, where command-line switches override `tsconfig.json` (e.g. `tsc -p . --sourceMap`).  In passThrough mode grunt-ts forwards those explicit options as command-line switches after `--project` (booleans are forwarded with an explicit `true`/`false` value so that `false` can turn off a `true` in `tsconfig.json`); grunt-ts defaults are *not* forwarded, and `additionalFlags` is appended last so it can still override everything else.  This allows separate development/production targets sharing one `tsconfig.json` (issue #446):
+
+```js
+grunt.initConfig({
+  ts: {
+    dev: {
+      tsconfig: { tsconfig: '.', passThrough: true },
+      options: { sourceMap: true }
+    },
+    prod: {
+      tsconfig: { tsconfig: '.', passThrough: true },
+      options: { sourceMap: false }
+    }
+  }
+});
+```
 
 
 ### Important notes:

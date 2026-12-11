@@ -163,13 +163,13 @@ function resolve_output_locations(options, projectSpec) {
         && projectSpec
         && projectSpec.compilerOptions) {
         options.CompilationTasks.forEach(function (compilationTask) {
-            if (projectSpec.compilerOptions.out && !compilationTask.out) {
+            if (projectSpec.compilerOptions.out && !compilationTask.out && !compilationTask.outDir) {
                 compilationTask.out = path.normalize(projectSpec.compilerOptions.out).replace(/\\/g, '/');
             }
-            if (projectSpec.compilerOptions.outFile && !compilationTask.out) {
+            if (projectSpec.compilerOptions.outFile && !compilationTask.out && !compilationTask.outDir) {
                 compilationTask.out = path.normalize(path.join(relativePathFromGruntfileToTSConfig(), projectSpec.compilerOptions.outFile)).replace(/\\/g, '/');
             }
-            if (projectSpec.compilerOptions.outDir) {
+            if (projectSpec.compilerOptions.outDir && !compilationTask.out && !compilationTask.outDir) {
                 compilationTask.outDir = path.normalize(path.join(relativePathFromGruntfileToTSConfig(), projectSpec.compilerOptions.outDir)).replace(/\\/g, '/');
             }
         });

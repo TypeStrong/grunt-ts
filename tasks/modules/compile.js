@@ -52,6 +52,81 @@ function resolveTypeScriptBinPath() {
 function getTsc(binPath) {
     return path.join(binPath, 'tsc');
 }
+var gruntTsOnlyOptions = ['additionalFlags', 'compile', 'compiler', 'emitGruntEvents',
+    'failOnTypeErrors', 'fast', 'forceCompileRegex', 'htmlModuleTemplate', 'htmlOutDir',
+    'htmlOutDirFlatten', 'htmlOutputTemplate', 'htmlVarTemplate', 'tsCacheDir', 'verbose'];
+function appendPassThroughOverrides(args, options, compilationInfo) {
+    var explicit = options.explicitGruntOptions || [];
+    var isExplicit = function (propertyName) { return explicit.indexOf(propertyName) > -1; };
+    if (isExplicit('comments') && !isExplicit('removeComments') &&
+        options.removeComments !== undefined && options.removeComments !== null) {
+        args.push('--removeComments', options.removeComments ? 'true' : 'false');
+    }
+    explicit.forEach(function (propertyName) {
+        if (gruntTsOnlyOptions.indexOf(propertyName) > -1 || propertyName === 'comments') {
+            return;
+        }
+        var value = options[propertyName];
+        if (value === undefined || value === null) {
+            return;
+        }
+        switch (propertyName) {
+            case 'target':
+                args.push('--target', ('' + value).toUpperCase());
+                break;
+            case 'module': {
+                var moduleOptionString = ('' + value).toLowerCase();
+                if ('none|amd|commonjs|system|umd|es6|es2015|esnext'.indexOf(moduleOptionString) > -1) {
+                    args.push('--module', moduleOptionString);
+                }
+                break;
+            }
+            case 'jsx':
+            case 'moduleResolution':
+                args.push('--' + propertyName, ('' + value).toLocaleLowerCase());
+                break;
+            case 'lib':
+                args.push('--lib', _.isArray(value) ? value.join(',') : ('' + value));
+                break;
+            case 'types':
+            case 'typeRoots':
+                if (_.isArray(value)) {
+                    args.push('--' + propertyName, '"' + _.map(value, function (t) { return utils.stripQuotesIfQuoted(('' + t).trim()); }).join(',') + '"');
+                }
+                break;
+            case 'baseUrl':
+                args.push('--baseUrl', utils.enclosePathInQuotesIfRequired(value));
+                break;
+            case 'declarationDir':
+                args.push('--declarationDir', utils.possiblyQuotedRelativePath(value));
+                break;
+            case 'maxNodeModuleJsDepth':
+                args.push('--maxNodeModuleJsDepth', value + '');
+                break;
+            default:
+                if (typeof value === 'boolean') {
+                    args.push('--' + propertyName, value ? 'true' : 'false');
+                }
+                else if (value !== '') {
+                    args.push('--' + propertyName, value);
+                }
+                break;
+        }
+        if (propertyName === 'emitDecoratorMetadata' && value === true && !isExplicit('experimentalDecorators')) {
+            args.push('--experimentalDecorators', 'true');
+        }
+        if (propertyName === 'inlineSources' && value === true &&
+            !isExplicit('sourceMap') && !isExplicit('inlineSourceMap')) {
+            args.push('--inlineSourceMap', 'true');
+        }
+    });
+    if (compilationInfo.outDir) {
+        args.push('--outDir', compilationInfo.outDir);
+    }
+    else if (compilationInfo.out) {
+        args.push('--out', compilationInfo.out);
+    }
+}
 function compileResultMeansFastCacheShouldBeRefreshed(options, result) {
     return (options.fast !== 'never' &&
         (result.code === 0 || (result.code === 2 && !options.failOnTypeErrors)));
@@ -142,6 +217,7 @@ function compileAllFiles(options, compilationInfo) {
     exports.grunt.log.verbose.writeln("TypeScript path: " + tsc);
     if (tsconfig && tsconfig.passThrough) {
         args.push('--project', tsconfig.tsconfig);
+        appendPassThroughOverrides(args, options, compilationInfo);
     }
     else {
         if (options.sourceMap) {

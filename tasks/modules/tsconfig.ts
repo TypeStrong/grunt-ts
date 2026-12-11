@@ -186,17 +186,19 @@ function resolve_output_locations(options: Partial<IGruntTSOptions>, projectSpec
       && projectSpec
       && projectSpec.compilerOptions) {
     options.CompilationTasks.forEach(compilationTask => {
-        if (projectSpec.compilerOptions.out && !compilationTask.out) {
+        // Settings explicitly placed on the Gruntfile target (out/outDir) take
+        // precedence over tsconfig.json, mirroring `tsc` command-line overrides (#446).
+        if (projectSpec.compilerOptions.out && !compilationTask.out && !compilationTask.outDir) {
           compilationTask.out = path.normalize(
             projectSpec.compilerOptions.out
           ).replace(/\\/g, '/');
         }
-        if (projectSpec.compilerOptions.outFile  && !compilationTask.out) {
+        if (projectSpec.compilerOptions.outFile  && !compilationTask.out && !compilationTask.outDir) {
           compilationTask.out = path.normalize(path.join(
             relativePathFromGruntfileToTSConfig(),
             projectSpec.compilerOptions.outFile)).replace(/\\/g, '/');
         }
-        if (projectSpec.compilerOptions.outDir) {
+        if (projectSpec.compilerOptions.outDir && !compilationTask.out && !compilationTask.outDir) {
           compilationTask.outDir = path.normalize(path.join(
             relativePathFromGruntfileToTSConfig(),
             projectSpec.compilerOptions.outDir)).replace(/\\/g, '/');

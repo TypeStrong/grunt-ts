@@ -162,6 +162,7 @@ export function resolveAsync(rawTaskOptions: ITargetOptions,
       result.errors.push(...errors);
       result.warnings.push(...warnings);
     }
+    result.explicitGruntOptions = getExplicitGruntOptions(rawTaskOptions, rawTargetOptions);
     result = applyGruntOptions(result, rawTaskOptions);
     result = applyGruntOptions(result, rawTargetOptions);
     result = copyCompilationTasks(result, resolvedFiles, resolveOutputOptions(rawTaskOptions, rawTargetOptions));
@@ -389,6 +390,20 @@ function resolveAndWarnOnConfigurationIssues(task: ITargetOptions,
     }
 }
 
+function getExplicitGruntOptions(rawTaskOptions: ITargetOptions, rawTargetOptions: ITargetOptions): string[] {
+  const explicit: string[] = [];
+  [rawTaskOptions, rawTargetOptions].forEach(raw => {
+    if (raw && raw.options) {
+      propertiesFromTargetOptions.forEach(propertyName => {
+        if ((propertyName in raw.options) && explicit.indexOf(propertyName) === -1) {
+          explicit.push(propertyName);
+        }
+      });
+    }
+  });
+  return explicit;
+}
+
 function applyGruntOptions(applyTo: Partial<IGruntTSOptions>, gruntOptions: ITargetOptions): Partial<IGruntTSOptions> {
 
     if (gruntOptions) {
@@ -495,8 +510,16 @@ function addressAssociatedOptionsAndResolveConflicts(options: Partial<IGruntTSOp
   }
 
   if (options.inlineSourceMap && options.sourceMap) {
-    options.warnings.push('TypeScript cannot use inlineSourceMap and sourceMap together.  Ignoring sourceMap.');
-    options.sourceMap = false;
+    const explicit = options.explicitGruntOptions || [];
+    if (explicit.indexOf('sourceMap') > -1 && explicit.indexOf('inlineSourceMap') === -1) {
+      // An explicit Gruntfile `sourceMap` overrides an `inlineSourceMap` that came from
+      // tsconfig.json (or a Visual Studio project) - see issue #446.
+      options.warnings.push('TypeScript cannot use inlineSourceMap and sourceMap together.  Ignoring inlineSourceMap.');
+      options.inlineSourceMap = false;
+    } else {
+      options.warnings.push('TypeScript cannot use inlineSourceMap and sourceMap together.  Ignoring sourceMap.');
+      options.sourceMap = false;
+    }
   }
 
   if (options.inlineSources && !options.sourceMap) {

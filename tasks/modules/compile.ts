@@ -85,6 +85,98 @@ function getTsc(binPath: string): string {
     return path.join(binPath, 'tsc');
 }
 
+// grunt-ts specific options that are not tsc switches; they are never forwarded to tsc
+// in passThrough mode.  (`additionalFlags` is excluded here because compileAllFiles appends
+// it separately, after any overrides added below, so it still wins.)
+const gruntTsOnlyOptions = ['additionalFlags', 'compile', 'compiler', 'emitGruntEvents',
+  'failOnTypeErrors', 'fast', 'forceCompileRegex', 'htmlModuleTemplate', 'htmlOutDir',
+  'htmlOutDirFlatten', 'htmlOutputTemplate', 'htmlVarTemplate', 'tsCacheDir', 'verbose'];
+
+// In tsconfig passThrough mode the Gruntfile normally only sends `--project` to tsc, so
+// options placed on the task/target `options` object were silently ignored and could not
+// override tsconfig.json (issue #446).  Forward only the options the user explicitly set
+// in the Gruntfile - never grunt-ts defaults - as command-line switches after `--project`,
+// mirroring `tsc -p <folder> --sourceMap false`.  Booleans are forwarded with an explicit
+// value so that `false` can override a `true` in tsconfig.json.
+function appendPassThroughOverrides(args: string[], options: Partial<IGruntTSOptions>,
+    compilationInfo: IGruntTSCompilationInfo) {
+  const explicit = options.explicitGruntOptions || [];
+  const isExplicit = (propertyName: string) => explicit.indexOf(propertyName) > -1;
+
+  if (isExplicit('comments') && !isExplicit('removeComments') &&
+      options.removeComments !== undefined && options.removeComments !== null) {
+    args.push('--removeComments', options.removeComments ? 'true' : 'false');
+  }
+
+  explicit.forEach(propertyName => {
+    if (gruntTsOnlyOptions.indexOf(propertyName) > -1 || propertyName === 'comments') {
+      return;
+    }
+    const value: any = (<any>options)[propertyName];
+    if (value === undefined || value === null) {
+      return;
+    }
+    switch (propertyName) {
+      case 'target':
+        args.push('--target', ('' + value).toUpperCase());
+        break;
+      case 'module': {
+        const moduleOptionString: string = ('' + value).toLowerCase();
+        if ('none|amd|commonjs|system|umd|es6|es2015|esnext'.indexOf(moduleOptionString) > -1) {
+          args.push('--module', moduleOptionString);
+        }
+        break;
+      }
+      case 'jsx':
+      case 'moduleResolution':
+        args.push('--' + propertyName, ('' + value).toLocaleLowerCase());
+        break;
+      case 'lib':
+        args.push('--lib', _.isArray(value) ? value.join(',') : ('' + value));
+        break;
+      case 'types':
+      case 'typeRoots':
+        if (_.isArray(value)) {
+          args.push('--' + propertyName, '"' + _.map(value, (t: any) => utils.stripQuotesIfQuoted(('' + t).trim())).join(',') + '"');
+        }
+        break;
+      case 'baseUrl':
+        args.push('--baseUrl', utils.enclosePathInQuotesIfRequired(value));
+        break;
+      case 'declarationDir':
+        args.push('--declarationDir', utils.possiblyQuotedRelativePath(value));
+        break;
+      case 'maxNodeModuleJsDepth':
+        args.push('--maxNodeModuleJsDepth', value + '');
+        break;
+      default:
+        if (typeof value === 'boolean') {
+          args.push('--' + propertyName, value ? 'true' : 'false');
+        } else if (value !== '') {
+          args.push('--' + propertyName, value);
+        }
+        break;
+    }
+
+    // Mirror the implications applied to resolved options in addressAssociatedOptionsAndResolveConflicts:
+    // tsc rejects --emitDecoratorMetadata without --experimentalDecorators, and --inlineSources
+    // requires a source-map mode to be in effect.
+    if (propertyName === 'emitDecoratorMetadata' && value === true && !isExplicit('experimentalDecorators')) {
+      args.push('--experimentalDecorators', 'true');
+    }
+    if (propertyName === 'inlineSources' && value === true &&
+        !isExplicit('sourceMap') && !isExplicit('inlineSourceMap')) {
+      args.push('--inlineSourceMap', 'true');
+    }
+  });
+
+  if (compilationInfo.outDir) {
+    args.push('--outDir', compilationInfo.outDir);
+  } else if (compilationInfo.out) {
+    args.push('--out', compilationInfo.out);
+  }
+}
+
 export function compileResultMeansFastCacheShouldBeRefreshed(options: Partial<IGruntTSOptions>, result: ICompileResult) {
   return (options.fast !== 'never' &&
     (result.code === 0 || (result.code === 2 && !options.failOnTypeErrors)));
@@ -214,6 +306,7 @@ export function compileAllFiles(options: Partial<IGruntTSOptions>, compilationIn
 
     if (tsconfig && tsconfig.passThrough) {
       args.push('--project', tsconfig.tsconfig);
+      appendPassThroughOverrides(args, options, compilationInfo);
     } else {
       if (options.sourceMap) {
           args.push('--sourcemap');

@@ -65,6 +65,46 @@ exports.tsconfig_passThrough_onlySendsConfigThrough_WithoutPath = function (stri
         throw "expected --project .  The tsconfig was " + JSON.stringify(tscfg);
     });
 };
+exports.issue_446_dev_passThrough_sourceMap_true = function (strings, options) {
+    return new es6_promise_1.Promise(function (resolve, reject) {
+        var command = strings[1].replace(/\\/g, '/');
+        if (command.indexOf('--project test/tsconfig') > -1 &&
+            command.indexOf('--sourceMap true') > -1 &&
+            command.indexOf('--target ES5') === -1) {
+            resolve({
+                code: 0,
+                output: ""
+            });
+        }
+        throw "expected \"--project test/tsconfig ... --sourceMap true\" with no grunt-ts default --target ES5 forwarded (the repo Gruntfile's task-level target:es3 is explicit and may appear).  Got: " + command;
+    });
+};
+exports.issue_446_prod_passThrough_sourceMap_false = function (strings, options) {
+    return new es6_promise_1.Promise(function (resolve, reject) {
+        var command = strings[1].replace(/\\/g, '/');
+        if (command.indexOf('--project test/tsconfig') > -1 &&
+            command.indexOf('--sourceMap false') > -1 &&
+            command.indexOf('--target ES5') === -1) {
+            resolve({
+                code: 0,
+                output: ""
+            });
+        }
+        throw "expected \"--project test/tsconfig ... --sourceMap false\" with no grunt-ts default --target ES5 forwarded (the repo Gruntfile's task-level target:es3 is explicit and may appear).  Got: " + command;
+    });
+};
+exports.issue_446_sourceMapOverridesTsconfig = function (strings, options) {
+    return new es6_promise_1.Promise(function (resolve, reject) {
+        var command = strings[1].replace(/\\/g, '/');
+        if (command.indexOf('--sourcemap') > -1) {
+            resolve({
+                code: 0,
+                output: ""
+            });
+        }
+        throw "expected --sourcemap on the command line (explicit Gruntfile sourceMap:true overriding tsconfig sourceMap:false).  Got: " + command;
+    });
+};
 exports.variablesReplacedFor_vs = function (strings, options) {
     return new es6_promise_1.Promise(function (resolve, reject) {
         var expected = "test/vsproj/testproject.csproj";
